@@ -4,9 +4,14 @@ Mac에서 음성을 인식하고 참석자의 휴대폰에 번역 자막을 표�
 
 [Mac용 설치 파일과 버전 정보](https://github.com/contenjoo/caster-mics/releases) · [설치 안내](https://contenjoo.github.io/caster-mics/) · [참석자 입장](https://caster-live.vercel.app/join)
 
-## 0.2.1 변경 사항
+## 0.2.2 변경 사항
 
-먼저 인식한 원문에 번역이 차례로 채워집니다. 휴대폰에서 말하다가 방이 일시정지되면 해당 녹음은 취소됩니다. 연결이 돌아온 뒤 버튼을 새로 눌러 말하세요.
+- 휴대폰 이름에 ‘다온’만 입력하고 한국어로 “제 이름은 윤다온입니다”라고 소개하면 Mac 기본 번역은 인식한 ‘윤다온’을 한글로 유지합니다. 참가자 표시 이름은 그대로입니다.
+- 방을 열기 전 Mac의 **이름·고유명사**에 단체명과 제품명을 쉼표로 구분해 입력하세요. `Canva=캔바`처럼 발음을 함께 등록할 수 있습니다. 음성 인식 결과에 따라 표기가 달라질 수 있습니다.
+
+[0.2.2 설치 파일](https://github.com/contenjoo/caster-mics/releases/download/v0.2.2/Caster-Mics-0.2.2.dmg) · [SHA-256 확인 파일](https://github.com/contenjoo/caster-mics/releases/download/v0.2.2/Caster-Mics-0.2.2.dmg.sha256) · [버전 정보](https://github.com/contenjoo/caster-mics/releases/tag/v0.2.2)
+
+기존 사용자는 진행 중인 모임을 마치고 앱을 완전히 종료한 뒤 교체하세요.
 
 ## 처음 시작하기
 
@@ -26,5 +31,7 @@ Apple Silicon 또는 Intel이 탑재된 macOS 14 이상 Mac과 인터넷 연결�
 ## English
 
 [Installation guide](https://contenjoo.github.io/caster-mics/en.html) · [Download for Mac](https://github.com/contenjoo/caster-mics/releases) · [Join a room](https://caster-live.vercel.app/join)
+
+In 0.2.2, Mac translation can preserve full names in Korean introductions. Hosts can register product names and pronunciations before a session.
 
 The app includes Whisper and its multilingual model. The Mac interface is in Korean. A host runs the Mac app and participants use their phone browser. The app is signed with a project-specific certificate and has not been notarized by Apple. See [Apple's safety guidance](https://support.apple.com/en-us/102445).
