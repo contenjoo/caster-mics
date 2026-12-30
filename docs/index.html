@@ -6,9 +6,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
 <title>Caster Mics 다운로드 | Mac 실시간 번역 자막</title>
-<meta name="description" content="진행자 Mac 한 대에만 설치하세요. 참석자는 QR을 찍고 평소 쓰던 브라우저에서 말하고 읽을 수 있습니다.">
+<meta name="description" content="진행자 Mac 한 대에만 설치하세요. 참석자는 QR을 찍고 번역 자막을 읽거나, 마이크 없이 글로 질문할 수 있습니다.">
 <meta property="og:title" content="Caster Mics 다운로드 | Mac 실시간 번역 자막">
-<meta property="og:description" content="진행자 Mac 한 대에만 설치하세요. 참석자는 QR을 찍고 평소 쓰던 브라우저에서 말하고 읽을 수 있습니다.">
+<meta property="og:description" content="진행자 Mac 한 대에만 설치하세요. 참석자는 QR을 찍고 번역 자막을 읽거나, 마이크 없이 글로 질문할 수 있습니다.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://contenjoo.github.io/caster-mics/">
 <link rel="canonical" href="https://contenjoo.github.io/caster-mics/">
@@ -31,9 +31,9 @@
 <section class="sheet hero">
   <div>
     <h1>휴대폰으로 말하면<br>번역 자막이 뜹니다</h1>
-    <p class="intro">진행자 Mac 한 대에만 설치하세요. 참석자는 QR을 찍고 평소 쓰던 브라우저에서 말하고 읽을 수 있습니다.</p>
-    <a class="primary" href="https://github.com/contenjoo/caster-mics/releases/download/v0.2.2/Caster-Mics-0.2.2.dmg"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Mac용 다운로드</a>
-    <p class="spec"><a href="#names">버전 0.2.2</a>　·　547 MB　·　macOS 14 이상</p>
+    <p class="intro">진행자 Mac 한 대에만 설치하세요. 참석자는 QR을 찍고 번역 자막을 읽거나, 마이크 없이 글로 질문할 수 있습니다.</p>
+    <a class="primary" href="https://github.com/contenjoo/caster-mics/releases/download/v0.2.3/Caster-Mics-0.2.3.dmg"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>Mac용 다운로드</a>
+    <p class="spec"><a href="#questions">0.2.3 (빌드 9)</a> · 547 MB · macOS 14 이상</p>
     <p class="notice">자체 서명 앱으로 Apple 공증을 받지 않았습니다.<br><a href="#first-open">처음 열 때 확인할 내용</a></p>
   </div>
   <figure class="demo">
@@ -72,8 +72,9 @@
       <h3><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 18.7h3"/></svg>참석자의 휴대폰</h3>
       <ol>
       <li>Mac의 QR을 찍거나 <a href="https://caster-live.vercel.app/join">참석자 입장</a>에서 여섯 글자 참가 암호를 입력합니다.</li>
-      <li>화면 위에서 <b>읽을 언어</b>를, 아래에서 <b>말할 언어</b>를 고릅니다. 이름은 선택 사항이며 자막과 함께 표시됩니다. 자막만 볼 때는 마이크 권한이 필요 없습니다.</li>
-      <li><b>누르고 말하기</b>를 눌러 안내를 읽습니다. <b>동의하고 마이크 켜기</b>를 누른 뒤 브라우저에서 허용하세요. 다시 버튼을 누른 채 한 문장을 말하고 손을 뗍니다.</li>
+      <li>화면 위에서 <b>자막 언어</b>와 <b>말할 언어</b>를 따로 고릅니다. 이름을 입력하면 발언 자막에 함께 표시됩니다.</li>
+      <li>마이크 없이 질문하려면 <b>글로 질문</b>을 누르세요. 이름을 비우면 익명으로 표시됩니다.</li>
+      <li>말하려면 <b>마이크 설정</b>에서 <b>동의하고 마이크 켜기</b>를 누르고 권한을 허용하세요. <b>누르고 말하기</b>를 누른 채 한 문장을 말하고 손을 뗍니다.</li>
       <li>같은 화면에서 원문과 번역을 확인하세요. 모임을 마치면 진행자가 Mac에서 <b>끝내기</b>를 누릅니다.</li>
       </ol>
     </div>
@@ -81,12 +82,13 @@
   <div class="trust" id="first-open">
     <h3>처음 열 때 개발자 확인 경고가 나타나면</h3>
     <p>이 버전은 Caster Mics 자체 인증서로 서명했으며 Apple 공증을 받지 않았습니다. 공식 배포처와 파일을 확인하고 신뢰하는 경우에만 시스템 설정의 ‘개인정보 보호 및 보안’에서 Caster Mics의 ‘그래도 열기’를 선택하세요. 손상 또는 악성 프로그램 경고가 뜨면 실행하지 마세요. <a href="https://support.apple.com/ko-kr/102445">Apple 안내</a></p>
-    <div class="integrity"><a href="https://github.com/contenjoo/caster-mics/releases/download/v0.2.2/Caster-Mics-0.2.2.dmg.sha256">SHA-256 확인 파일</a><code>579bb560f87853d332edae775e46e6f17b14fa3a9dda5fe8eae24bea8850054b</code></div>
+    <div class="integrity"><a href="https://github.com/contenjoo/caster-mics/releases/download/v0.2.3/Caster-Mics-0.2.3.dmg.sha256">SHA-256 확인 파일</a><code>04423a74bdfc1fd0a2777b1a947528eb8c18cadb86e00b14b8d288bfd3199f31</code></div>
   </div>
 </div></section>
 <section class="sheet faq" id="faq">
   <h2>자주 묻는 질문</h2>
-  <div><details id="names" open><summary>번역 자막에 이름과 고유명사를 그대로 표시하려면 어떻게 하나요?</summary><p>휴대폰의 발언 설정에 이름을 입력하세요. ‘다온’으로 참여해 “제 이름은 윤다온입니다”라고 말하면 Mac 기본 번역에서 인식한 성명 ‘윤다온’을 한글로 유지합니다. 말하지 않은 성은 붙이지 않습니다. 진행자는 방을 열기 전 Mac의 <b>이름·고유명사</b>에 단체명이나 제품명을 등록할 수 있습니다. 예를 들어 <b>Canva=캔바</b>라고 입력하면 ‘캔바’를 인식했을 때 ‘Canva’로 표시합니다.</p></details>
+  <div><details id="questions" open><summary>질문과 자막을 한 화면에 띄우려면 어떻게 하나요?</summary><p>0.2.3에서 새 방을 여세요. 휴대폰에서 보낸 질문은 처음에는 사회자에게만 보입니다. Mac에서 <b>청중 질문</b>(⌘J)을 열어 대기 목록과 최신 자막을 확인하세요.</p><p><b>대형 화면 열기</b>로 연 브라우저 창만 공유하세요. <b>화면에 띄우기</b>를 누르면 선택한 질문 원문과 입력한 이름이 대형 화면과 휴대폰의 실시간 자막 위에 보입니다. 답변을 마치면 <b>화면에서 내리기</b>를 누르세요.</p></details>
+<details id="names"><summary>번역 자막에 이름과 고유명사를 그대로 표시하려면 어떻게 하나요?</summary><p>휴대폰의 발언 설정에 이름을 입력하세요. ‘다온’으로 참여해 “제 이름은 윤다온입니다”라고 말하면 Mac 기본 번역에서 인식한 성명 ‘윤다온’을 한글로 유지합니다. 말하지 않은 성은 붙이지 않습니다. 진행자는 방을 열기 전 Mac의 <b>이름·고유명사</b>에 단체명이나 제품명을 등록할 수 있습니다. 예를 들어 <b>Canva=캔바</b>라고 입력하면 ‘캔바’를 인식했을 때 ‘Canva’로 표시합니다.</p></details>
 <details><summary>Whisper를 따로 설치해야 하나요?</summary><p>아니요. 음성 인식 프로그램과 다국어 모델이 앱에 들어 있습니다. 첫 실행 때 파일이 정상인지 자동으로 확인합니다. Mac 기본 번역을 선택하면 사용할 언어 팩만 추가로 내려받으면 됩니다.</p></details>
 <details><summary>번역에 별도 계정이나 요금이 필요한가요?</summary><p>macOS 15 이상에서는 Mac이 지원하는 언어를 기본 번역으로 처리할 수 있어 별도 번역 구독이 필요 없습니다. macOS 14에서는 본인의 Claude Code 로그인 또는 GPT API 키가 필요합니다. 선택한 서비스에 따라 요금이 부과될 수 있습니다.</p></details>
 <details><summary>iPhone 마이크에서 소리가 들어오지 않아요.</summary><p>iPhone 미러링을 종료하고 휴대폰에서 직접 브라우저를 여세요. 진행자가 휴대폰 발언을 켰는지 확인하고 마이크 사용을 허용하세요. ‘누르고 말하기’를 누른 뒤 녹음 표시가 나타나면 말하고 손을 떼세요.</p></details>
@@ -94,5 +96,5 @@
 <details><summary>어떤 Mac에서 쓸 수 있나요?</summary><p>Apple Silicon과 Intel용 실행 파일이 모두 포함돼 있습니다. macOS 14 이상과 인터넷 연결이 필요합니다. 앱과 설치 파일을 보관할 공간은 1.5GB 이상을 권장합니다. 번역 언어 팩에는 추가 공간이 필요할 수 있습니다. 이번 버전은 Apple Silicon Mac에서 시험했습니다.</p></details></div>
 </section>
 </main>
-<footer><div class="sheet bottom"><b>Caster Mics</b><a href="https://caster-live.vercel.app/">Caster 웹</a><a href="https://github.com/contenjoo/caster-mics/releases/tag/v0.2.2">버전 정보</a><a href="https://github.com/contenjoo/caster-mics/releases/download/v0.2.2/Caster-Mics-0.2.2.dmg">Mac용 다운로드</a></div></footer>
+<footer><div class="sheet bottom"><b>Caster Mics</b><a href="https://caster-live.vercel.app/">Caster 웹</a><a href="https://github.com/contenjoo/caster-mics/releases/tag/v0.2.3">버전 정보</a><a href="https://github.com/contenjoo/caster-mics/releases/download/v0.2.3/Caster-Mics-0.2.3.dmg">Mac용 다운로드</a></div></footer>
 </body></html>
