@@ -1,0 +1,92 @@
+name: Verify Caster Mics build 20
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Public download to check on a fresh runner
+        type: choice
+        required: true
+        options: [windows, mac, both]
+permissions: {}
+env:
+  BASE: https://caster-mics-download.contenjoo.workers.dev/v0.3.0
+jobs:
+  windows:
+    if: inputs.platform != 'mac'
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - name: Download the public ZIP and check integrity
+        shell: pwsh
+        run: |
+          curl.exe --fail --silent --show-error --retry 4 --retry-all-errors --continue-at - --output win.zip "$env:BASE/Caster-Mics-0.3.0-b20-Windows-x64.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+          if ((Get-FileHash win.zip).Hash -ne "eaa5e1eef4faa2dcb105a65038dd3581271cd5edacae70dbcff7015347132a9b") { throw 'ZIP digest' }
+          Expand-Archive -Path win.zip -DestinationPath .
+          cd Caster-Mics-20
+          if ((Get-FileHash CasterMics.exe).Hash -ne 'f6ff343f2a204fffdec313d6b9cbace432490df636e148c7ba105fb71869245e') { throw 'Application digest' }
+          if ((Get-FileHash ggml-small-q5_1.bin).Hash -ne 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') { throw 'Whisper digest' }
+          Get-Content licenses/runtime.sha256 | ForEach-Object {
+            $sum, $file = $_ -split '  ', 2
+            if ((Get-FileHash -LiteralPath "local/$file").Hash -ne $sum) { throw "Digest error for $file" }
+          }
+          echo 'PASS public Windows download, extraction, application, Whisper and runtime checksums'
+      - name: Start on an unregistered device
+        shell: pwsh
+        working-directory: Caster-Mics-20
+        run: |
+          $p = Start-Process .\CasterMics.exe -ArgumentList '--cpu' -Wait -PassThru
+          if ($p.ExitCode -ne 77) { throw "Expected authorization gate, got $($p.ExitCode)" }
+          $app = Start-Process .\CasterMics.exe -PassThru
+          try {
+            for ($i=0; $i -lt 40; $i++) {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw "Application stopped with $($app.ExitCode)" }
+              if ($app.MainWindowTitle -eq 'Caster Mics · 진행자 승인' -and $app.Responding) { break }
+            }
+            if ($i -ge 40) { throw 'Approval window unavailable' }
+            Start-Sleep -Seconds 5
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding) { throw 'Application not responding' }
+            echo "PASS unauthorized usage blocked and responsive window $($app.MainWindowTitle)"
+          } finally {
+            if (!$app.HasExited) { [void]$app.CloseMainWindow(); if (!$app.WaitForExit(10000)) { $app.Kill() } }
+          }
+      - name: Check bundled translation engine with sample text
+        working-directory: Caster-Mics-20
+        shell: python
+        run: |
+          import json, subprocess, sys
+          languages = 'ja en es pt zh vi th id fr de ru'.split()
+          test = {'text':'오늘 수업에서는 함께 발표 자료를 만듭니다.', 'from':'ko','to':languages}
+          result = subprocess.run(['local/python.exe','local/translate.py'],input=(json.dumps(test)+'\n').encode(),capture_output=True,timeout=240)
+          assert result.returncode == 0, result.stderr[-400:]
+          rows = [json.loads(line) for line in result.stdout.splitlines()]
+          assert rows[0]['ready'] and set(rows[0]['languages']) == set(languages + ['ko'])
+          answers = rows[-1]['translations']
+          assert all(answers.get(k,'').strip() and answers[k] != test['text'] for k in languages)
+          print('PASS translation runtime, Korean to 11 languages:',sorted(answers),rows[-1]['ms'],'ms')
+          print(json.dumps(answers, ensure_ascii=True))
+  mac:
+    if: inputs.platform != 'windows'
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Verify the full public Mac download and launch on Apple Silicon
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --continue-at - --output mac.zip "$BASE/Caster-Mics-0.3.0-b20-Mac-arm64.zip"
+          echo '5c3ca751130da797d0871e5c01ae36433a5aa5845587c82a5251952c00f941cb  mac.zip' | shasum -a 256 -c -
+          ditto -x -k mac.zip .
+          codesign --verify --deep --strict --verbose=2 "Caster Mics.app"
+          test "$(plutil -extract CFBundleVersion raw 'Caster Mics.app/Contents/Info.plist')" = 20
+          echo 'e6dd2765d5c926a8abd932b5efec2e95e12fb8772c79f590753e9446a5334018  Caster Mics.app/Contents/MacOS/CasterMics' | shasum -a 256 -c -
+          "Caster Mics.app/Contents/MacOS/CasterMics" &
+          pid=$!
+          sleep 12
+          kill -0 "$pid"
+          echo "PASS public Mac download, extraction, codesign, build 20 and process launch"
+          kill "$pid"
