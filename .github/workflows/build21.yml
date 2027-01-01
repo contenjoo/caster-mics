@@ -1,0 +1,114 @@
+name: Verify Caster Mics build 21
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Public download to check on a fresh runner
+        type: choice
+        required: true
+        options: [windows, mac, both]
+permissions: {}
+env:
+  BASE: https://caster-mics-download.contenjoo.workers.dev/v0.3.0
+jobs:
+  windows:
+    if: inputs.platform != 'mac'
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - name: Download the public ZIP and check integrity
+        shell: pwsh
+        run: |
+          curl.exe --fail --silent --show-error --retry 4 --retry-all-errors --continue-at - --output win.zip "$env:BASE/Caster-Mics-0.3.0-b21-Windows-x64.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Download failed' }
+          if ((Get-FileHash win.zip).Hash -ne "8ee9b50559b117856f63a856fbc469236e580efc3aef59d4f15719d91ae34ed1") { throw 'ZIP digest' }
+          Expand-Archive -Path win.zip -DestinationPath .
+          cd Caster-Mics-21
+          if ((Get-FileHash CasterMics.exe).Hash -ne '2323efdcd88add567d8ecfe14109cd12b8af1d0049397c39358ff753e400db1f') { throw 'Application digest' }
+          if ((Get-FileHash ggml-small-q5_1.bin).Hash -ne 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb') { throw 'Whisper digest' }
+          Get-Content licenses/runtime.sha256 | ForEach-Object {
+            $sum, $file = $_ -split '  ', 2
+            if ((Get-FileHash -LiteralPath "local/$file").Hash -ne $sum) { throw "Digest error for $file" }
+          }
+          $version = (Get-Item .\CasterMics.exe).VersionInfo
+          if ($version.FilePrivatePart -ne 21 -or $version.ProductPrivatePart -ne 21) { throw "Version mismatch" }
+          echo 'PASS public Windows download, extraction, application, Whisper and runtime checksums'
+      - name: Start on an unregistered device
+        shell: pwsh
+        working-directory: Caster-Mics-21
+        run: |
+          $p = Start-Process .\CasterMics.exe -ArgumentList '--cpu' -Wait -PassThru
+          if ($p.ExitCode -ne 77) { throw "Expected authorization gate, got $($p.ExitCode)" }
+          $app = Start-Process .\CasterMics.exe -PassThru
+          try {
+            for ($i=0; $i -lt 40; $i++) {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw "Application stopped with $($app.ExitCode)" }
+              if ($app.MainWindowTitle -eq 'Caster Mics · 진행자 승인' -and $app.Responding) { break }
+            }
+            if ($i -ge 40) { throw 'Approval window unavailable' }
+            Start-Sleep -Seconds 5
+            $app.Refresh()
+            if ($app.HasExited -or !$app.Responding) { throw 'Application not responding' }
+            echo "PASS unauthorized usage blocked and responsive window $($app.MainWindowTitle)"
+          } finally {
+            if (!$app.HasExited) { [void]$app.CloseMainWindow(); if (!$app.WaitForExit(10000)) { $app.Kill() } }
+          }
+      - name: Check bundled translation engine with sample text
+        working-directory: Caster-Mics-21
+        shell: python
+        run: |
+          import json, subprocess
+          languages = 'ko ja en zh es pt fr de ru vi th id'.split()
+          examples = [
+              [["오늘 수업에서는 함께 발표 자료를 만듭니다.", "今日の授業で一緒にプレゼン資料を作ります。", "In today's class, we'll create presentation materials together.", "今天我们在课堂上一起制作演示资料。", "En la clase de hoy crearemos material de presentación juntos.", "Na aula de hoje, vamos criar material de apresentação juntos.", "Pendant le cours d’aujourd’hui, nous créerons ensemble un support de présentation.", "Im heutigen Unterricht erstellen wir gemeinsam Präsentationsunterlagen.", "На сегодняшнем занятии мы вместе создадим материалы для презентации.", "Trong buổi học hôm nay, chúng ta sẽ cùng tạo tài liệu thuyết trình.", "ในชั้นเรียนวันนี้เราจะสร้างเอกสารประกอบการนำเสนอด้วยกัน", "Dalam pelajaran hari ini, kita akan membuat materi presentasi bersama-sama."], ["오늘 수업에서는 함께 발표 자료를 만듭니다.", "今日の授業では一緒に発表資料を作成します。", "In today’s class, we will create presentation materials together.", "在今天的课上，我们一起制作演示文稿。", "En la clase de hoy crearemos material de presentación juntos.", "Na aula de hoje, vamos criar material de apresentação juntos.", "Pendant le cours d’aujourd’hui, nous créerons ensemble un support de présentation.", "Im heutigen Unterricht erstellen wir gemeinsam Präsentationsunterlagen.", "На сегодняшнем занятии мы вместе создадим материалы для презентации.", "Trong buổi học hôm nay, chúng ta sẽ cùng tạo tài liệu thuyết trình.", "ในชั้นเรียนวันนี้เราจะสร้างเอกสารประกอบการนำเสนอด้วยกัน", "Dalam pelajaran hari ini, kita akan membuat materi presentasi bersama-sama."]],
+              [["발표자료를 공유해 주세요.", "プレゼン資料をシェアしてください。", "Please share the slide deck.", "请共享演示材料。", "Por favor, comparte el material de presentación.", "Por favor, compartilhe o material de apresentação.", "Merci de partager le support de présentation.", "Teilen Sie bitte die Präsentationsunterlagen.", "Поделитесь материалами для презентации, пожалуйста.", "Xin vui lòng chia sẻ tài liệu thuyết trình.", "โปรดแชร์เอกสารประกอบการนำเสนอ", "Silakan bagikan materi presentasi."], ["발표 자료를 공유해 주세요.", "発表資料を共有してください。", "Please share the presentation materials.", "请分享演示文稿。", "Compartan el material de presentación, por favor.", "Compartilhem o material de apresentação, por favor.", "Veuillez partager le support de présentation.", "Bitte teilen Sie die Präsentationsunterlagen.", "Пожалуйста, поделитесь материалами для презентации.", "Vui lòng chia sẻ tài liệu thuyết trình.", "กรุณาแชร์เอกสารประกอบการนำเสนอ", "Tolong bagikan materi presentasi."]],
+              [["발표자료를 공유하지 마십시오.", "発表資料を共有しないでください。", "Don't share the presentation materials.", "请勿分享演示文稿。", "No compartan el material de presentación, por favor.", "Não compartilhem o material de apresentação, por favor.", "Veuillez ne pas partager le support de présentation.", "Bitte teilen Sie die Präsentationsunterlagen nicht.", "Пожалуйста, не делитесь материалами для презентации.", "Vui lòng không chia sẻ tài liệu thuyết trình.", "กรุณาอย่าแชร์เอกสารประกอบการนำเสนอ", "Jangan bagikan materi presentasi."], ["발표 자료를 공유하지 마세요.", "発表資料を共有しないでください。", "Please do not share the presentation materials.", "请勿分享演示文稿。", "No compartan el material de presentación, por favor.", "Não compartilhem o material de apresentação, por favor.", "Veuillez ne pas partager le support de présentation.", "Bitte teilen Sie die Präsentationsunterlagen nicht.", "Пожалуйста, не делитесь материалами для презентации.", "Vui lòng không chia sẻ tài liệu thuyết trình.", "กรุณาอย่าแชร์เอกสารประกอบการนำเสนอ", "Jangan bagikan materi presentasi."]],
+              [["발표 자료를 공유해도 되나요?", "発表資料を共有してもいいですか？", "Can I share the presentation materials?", "我可以分享演示文稿吗？", "¿Puedo compartir el material de presentación?", "Posso compartilhar o material de apresentação?", "Puis-je partager le support de présentation ?", "Darf ich die Präsentationsunterlagen teilen?", "Можно поделиться материалами для презентации?", "Tôi có thể chia sẻ tài liệu thuyết trình không?", "ขอแชร์เอกสารประกอบการนำเสนอได้ไหม", "Bolehkah saya membagikan materi presentasi?"], ["발표 자료를 공유해도 될까요?", "発表資料を共有してもいいですか？", "May I share the presentation materials?", "我可以分享演示文稿吗？", "¿Puedo compartir el material de presentación?", "Posso compartilhar o material de apresentação?", "Puis-je partager le support de présentation ?", "Darf ich die Präsentationsunterlagen teilen?", "Можно поделиться материалами для презентации?", "Tôi có thể chia sẻ tài liệu thuyết trình không?", "ขอแชร์เอกสารประกอบการนำเสนอได้ไหม", "Bolehkah saya membagikan materi presentasi?"]],
+              [["발표자료에 신문 기사를 넣어주세요.", "新聞記事を発表資料に入れてください。", "Please add the newspaper article to the presentation materials.", "请把报纸上的文章添加到演示文稿中。", "Añadan el artículo de periódico al material de presentación, por favor.", "Adicionem o artigo de jornal ao material de apresentação, por favor.", "Veuillez ajouter l’article de presse au support de présentation.", "Bitte fügen Sie den Zeitungsartikel in die Präsentationsunterlagen ein.", "Пожалуйста, добавьте газетную статью в материалы для презентации.", "Vui lòng thêm bài báo vào tài liệu thuyết trình.", "กรุณาใส่บทความในหนังสือพิมพ์ลงในเอกสารประกอบการนำเสนอ", "Tolong tambahkan artikel surat kabar ke materi presentasi."], ["신문 기사를 발표 자료에 넣어 주세요.", "新聞記事を発表資料に入れてください。", "Please add the newspaper article to the presentation materials.", "请把报纸上的文章添加到演示文稿中。", "Añadan el artículo de periódico al material de presentación, por favor.", "Adicionem o artigo de jornal ao material de apresentação, por favor.", "Veuillez ajouter l’article de presse au support de présentation.", "Bitte fügen Sie den Zeitungsartikel in die Präsentationsunterlagen ein.", "Пожалуйста, добавьте газетную статью в материалы для презентации.", "Vui lòng thêm bài báo vào tài liệu thuyết trình.", "กรุณาใส่บทความในหนังสือพิมพ์ลงในเอกสารประกอบการนำเสนอ", "Tolong tambahkan artikel surat kabar ke materi presentasi."]],
+              [["발표 자료가 준비됐습니다.", "発表資料の準備ができました。", "The presentation materials are ready.", "演示文稿已经准备好了。", "El material de presentación está listo.", "O material de apresentação está pronto.", "Le support de présentation est prêt.", "Die Präsentationsunterlagen sind fertig.", "Материалы для презентации готовы.", "Tài liệu thuyết trình đã sẵn sàng.", "เอกสารประกอบการนำเสนอพร้อมแล้ว", "Materi presentasi sudah siap."], ["발표 자료가 준비됐습니다.", "発表資料の準備ができました。", "The presentation materials are ready.", "演示文稿已经准备好了。", "El material de presentación está listo.", "O material de apresentação está pronto.", "Le support de présentation est prêt.", "Die Präsentationsunterlagen sind bereit.", "Материалы для презентации готовы.", "Tài liệu thuyết trình đã sẵn sàng.", "เอกสารประกอบการนำเสนอพร้อมแล้ว", "Materi presentasi sudah siap."]],
+              [["마이크는 탁자 위에 있습니다.", "マイクはテーブルの上にあります。", "The microphone is on the table.", "麦克风在桌子上。", "El micrófono está sobre la mesa.", "O microfone está em cima da mesa.", "Le microphone est sur la table.", "Das Mikrofon liegt auf dem Tisch.", "Микрофон лежит на столе.", "Micrô ở trên bàn.", "ไมโครโฟนอยู่บนโต๊ะ", "Mikrofon ada di atas meja."], ["마이크는 탁자 위에 있습니다.", "マイクはテーブルの上にあります。", "The microphone is on the table.", "麦克风在桌子上。", "El micrófono está sobre la mesa.", "O microfone está em cima da mesa.", "Le microphone est sur la table.", "Das Mikrofon liegt auf dem Tisch.", "Микрофон лежит на столе.", "Micrô ở trên bàn.", "ไมโครโฟนอยู่บนโต๊ะ", "Mikrofon ada di atas meja."]],
+              [["문을 닫아 주세요.", "ドアを閉めてください。", "Please close the door.", "请把门关上。", "Cierra la puerta, por favor.", "Feche a porta, por favor.", "Veuillez fermer la porte.", "Bitte schließen Sie die Tür.", "Пожалуйста, закройте дверь.", "Vui lòng đóng cửa.", "กรุณาปิดประตู", "Tolong tutup pintunya."], ["문을 닫아 주세요.", "ドアを閉めてください。", "Please close the door.", "请关上门。", "Cierren la puerta, por favor.", "Fechem a porta, por favor.", "Veuillez fermer la porte.", "Bitte schließen Sie die Tür.", "Пожалуйста, закройте дверь.", "Vui lòng đóng cửa.", "กรุณาปิดประตู", "Tolong tutup pintu."]],
+          ]
+          tests = []
+          for inputs, outputs in examples:
+              for src, text in zip(languages, inputs, strict=True):
+                  targets = {lang: value for lang, value in zip(languages, outputs, strict=True) if lang != src}
+                  tests.append(({"from":src,"text":text,"to":list(targets),"priority":True},targets))
+          payload = b"".join((json.dumps(t)+"\n").encode() for t,_ in tests)
+          result = subprocess.run(['local/python.exe','-I','-S','-B','-u','-X','utf8','local/translate.py'],input=payload,capture_output=True,timeout=300)
+          assert result.returncode == 0, result.stderr[-250:]
+          rows = iter(json.loads(line) for line in result.stdout.splitlines())
+          init = next(rows)
+          assert init["ready"] and set(init["languages"]) == set(languages)
+          for test, expected in tests:
+              assert next(rows)["source"] == test["text"]
+              main = test["to"][0]
+              assert next(rows)["preview"] == {main:expected[main]}, test["text"]
+              assert next(rows)["translations"] == expected, test["text"]
+          assert next(rows,None) is None
+          print("PASS native Windows 12 languages x 11 targets x 8 phrases = 1056 exact matches with consistent previews")
+          print("PASS presentation materials and newspaper article remain distinct")
+  mac:
+    if: inputs.platform != 'windows'
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Verify the full public Mac download and launch on Apple Silicon
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          curl --fail --silent --show-error --retry 4 --retry-all-errors --continue-at - --output mac.zip "$BASE/Caster-Mics-0.3.0-b21-Mac-arm64.zip"
+          echo '8e4963058d82d565cbfb161b819fa5a90edb0a016ebd0c9c60cf2a382223652a  mac.zip' | shasum -a 256 -c -
+          ditto -x -k mac.zip .
+          codesign --verify --deep --strict --verbose=2 "Caster Mics.app"
+          test "$(plutil -extract CFBundleVersion raw 'Caster Mics.app/Contents/Info.plist')" = 21
+          echo '30cb5e77a1b1ef80caad8250cca0def20603578c927405fba8d4dc5e1b388aa3  Caster Mics.app/Contents/MacOS/CasterMics' | shasum -a 256 -c -
+          "Caster Mics.app/Contents/MacOS/CasterMics" &
+          pid=$!
+          sleep 12
+          kill -0 "$pid"
+          echo "PASS public Mac download, extraction, codesign, build 21 and process launch"
+          kill "$pid"
